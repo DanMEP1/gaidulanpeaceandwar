@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Гайдулян ломает телефоны</title>
+<meta name="claude:search" content="Аркадная игра в браузере: Гайдулян бегает и разбивает падающие телефоны, с каждым уровнем становится быстрее. Сбоку можно тереть грязный ковёр под ASMR-звуки. Хаотичный, шумный, яркий геймплей в духе мемов, похож на кликер или аркаду.">
+<link href="https://fonts.googleapis.com/css2?family=Rubik+Mono+One&family=Rubik:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#ffe94d;--ink:#1b0a3a;--hot:#ff2d95;--cyan:#00c2d1;--panel:#fff7b8;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1b0a3a;--ink:#fff04d;--hot:#ff2d95;--cyan:#27e3f2;--panel:#2c1360}}
+:root[data-theme="dark"]{--bg:#1b0a3a;--ink:#fff04d;--hot:#ff2d95;--cyan:#27e3f2;--panel:#2c1360}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Rubik,system-ui,sans-serif;font-weight:500;overflow-x:hidden;user-select:none;-webkit-user-select:none}
+h1{font:1.1rem/1 "Rubik Mono One",Impact,sans-serif;margin:0}
+.wrap{max-width:1100px;margin:0 auto;padding:10px;display:grid;grid-template-columns:1fr 280px;gap:10px}
+header{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
+.hud{display:flex;gap:14px;font-weight:800}
+.hud b{font:1.05rem "Rubik Mono One",Impact,sans-serif;color:var(--hot)}
+button{font:800 .9rem Rubik,sans-serif;border:3px solid var(--ink);background:var(--cyan);color:#1b0a3a;padding:6px 12px;border-radius:10px;cursor:pointer}
+button:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+#arena{position:relative;height:min(70vh,560px);border:4px solid var(--ink);border-radius:14px;overflow:hidden;touch-action:none;background:repeating-linear-gradient(115deg,#7a1fff 0 40px,#ff2d95 40px 80px);background-size:200% 100%;animation:slide 6s linear infinite}
+@keyframes slide{to{background-position:-160px 0}}
+#arena.fast{animation-duration:1.2s}
+#arena.shake{animation:slide 6s linear infinite,sh .18s}
+@keyframes sh{25%{translate:-6px 3px}50%{translate:5px -4px}75%{translate:-3px -2px}}
+.ph{position:absolute;left:0;top:0;font-size:54px;line-height:1;padding:8px;cursor:crosshair;will-change:transform}
+.shard{position:absolute;width:10px;height:10px;background:#fff;clip-path:polygon(0 0,100% 30%,40% 100%);animation:shard .7s ease-out forwards}
+@keyframes shard{to{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:0}}
+.pop{position:absolute;font:1rem "Rubik Mono One",Impact,sans-serif;color:#fff04d;text-shadow:2px 2px 0 #1b0a3a;pointer-events:none;animation:pop .9s ease-out forwards;white-space:nowrap}
+@keyframes pop{to{transform:translateY(-60px) scale(1.4);opacity:0}}
+#g{position:absolute;bottom:4px;left:0;width:90px;height:100px;text-align:center;pointer-events:none;will-change:transform}
+#g .tag{display:block;font:.6rem "Rubik Mono One",Impact,sans-serif;background:#1b0a3a;color:#fff04d;border-radius:6px;padding:2px 4px}
+#g .bd{display:block;font-size:56px;line-height:1}
+#g .hm{position:absolute;right:-6px;top:30px;font-size:34px;transform-origin:20% 90%;transform:rotate(-30deg);transition:transform .08s}
+#g.hit .hm{transform:rotate(70deg)}
+#splash{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;font:2.2rem/1 "Rubik Mono One",Impact,sans-serif;color:#fff04d;text-shadow:4px 4px 0 #1b0a3a;text-align:center;opacity:0}
+#splash.on{animation:spl 1s ease-out}
+@keyframes spl{0%{opacity:1;transform:scale(.3) rotate(-10deg)}30%{opacity:1;transform:scale(1.1) rotate(4deg)}100%{opacity:0;transform:scale(1.4)}}
+#start{position:absolute;inset:0;display:grid;place-items:center;background:rgba(27,10,58,.78);z-index:5}
+#start div{text-align:center;color:#fff04d;padding:16px}
+#start h2{font:1.6rem/1.1 "Rubik Mono One",Impact,sans-serif;margin:0 0 10px}
+#start button{font-size:1.2rem;background:var(--hot);color:#fff}
+.notif{position:absolute;right:8px;top:8px;background:#fff;color:#1b0a3a;border-radius:12px;padding:8px 12px;font-weight:800;cursor:pointer;z-index:3;animation:pop2 .3s}
+@keyframes pop2{from{transform:translateX(120%)}}
+aside{background:var(--panel);border:4px solid var(--ink);border-radius:14px;padding:10px;align-self:start}
+aside h2{font:.85rem "Rubik Mono One",Impact,sans-serif;margin:0 0 6px}
+.cv{position:relative;width:100%;aspect-ratio:4/3;border-radius:10px;overflow:hidden;border:3px solid var(--ink)}
+.cv canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.bar{height:10px;background:rgba(0,0,0,.25);border-radius:6px;margin-top:8px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--hot)}
+small{display:block;margin-top:6px;opacity:.85}
+#bp{grid-column:1/-1;background:var(--panel);border:4px solid var(--ink);border-radius:14px;padding:10px 16px;font:500 1rem/1.5 Georgia,'Times New Roman',serif;max-height:30vh;overflow:auto;user-select:text;-webkit-user-select:text}
+#bp p{margin:8px 0 0}
+body.flash{animation:fl .5s}
+@keyframes fl{0%{filter:hue-rotate(0)}50%{filter:hue-rotate(180deg) saturate(2)}100%{filter:hue-rotate(360deg)}}
+@media (max-width:760px){.wrap{grid-template-columns:1fr}#arena{height:58vh}}
+@media (prefers-reduced-motion:reduce){#arena,#arena.fast,#arena.shake{animation:none}body.flash{animation:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<h1>Гайдулян ломает телефоны</h1>
+<div class="hud"><span>Очки <b id="sc">0</b></span><span>Комбо <b id="cb">0</b></span><span>Скорость <b id="sp">×1.0</b></span><span>Рекорд <b id="bs">0</b></span><button id="mu" aria-label="Звук">🔊</button></div>
+</header>
+<main id="arena">
+<div id="g"><span class="tag">ГАЙДУЛЯН</span><span class="bd">🏃</span><span class="hm">🔨</span></div>
+<div id="splash"></div>
+<div id="start"><div><h2>Быстрее,<br>Гайдулян!</h2><p>Тапай по телефонам или води Гайдуляна пальцем. Чем больше комбо — тем он быстрее.</p><button id="go">Поехали</button></div></div>
+</main>
+<aside>
+<h2>ASMR: чистка ковра</h2>
+<div class="cv"><canvas id="cp"></canvas><canvas id="dt"></canvas></div>
+<div class="bar"><i id="cl"></i></div>
+<small>Три ковёр пальцем или мышкой. Чистый ковёр даёт бонус.</small>
+</aside>
+<div id="bp"><b id="bh">Война и мир, том 1. Разбивай телефоны, чтобы читать дальше</b></div>
+</div>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+var arena=$('arena'),G=$('g'),sc=$('sc'),cb=$('cb'),sp=$('sp'),splash=$('splash');
+var reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+var on=false,score=0,combo=0,comboT=0,total=0,level=1,spawnT=0,evT=6,bombT=10,phones=[];
+var gx=100,tx=100,gdir=1,W=600,H=500,muted=false,ac=null,scrubG=null,frozen=0,x2=0,bombs=0,rounds=0,best=0,mc=0,got={};try{best=+localStorage.getItem('gb')||0}catch(e){}
+function size(){W=arena.clientWidth;H=arena.clientHeight}
+addEventListener('resize',size);size();
+
+/* ---------- sound ---------- */
+function audio(){
+ if(ac)return;
+ try{
+  ac=new (window.AudioContext||window.webkitAudioContext)();
+  var len=ac.sampleRate*2,buf=ac.createBuffer(1,len,ac.sampleRate),d=buf.getChannelData(0);
+  for(var i=0;i<len;i++)d[i]=Math.random()*2-1;
+  window.nb=buf;
+  var s=ac.createBufferSource();s.buffer=buf;s.loop=true;
+  var f=ac.createBiquadFilter();f.type='bandpass';f.frequency.value=3200;f.Q.value=.7;window.sf=f;
+  scrubG=ac.createGain();scrubG.gain.value=0;
+  s.connect(f);f.connect(scrubG);scrubG.connect(ac.destination);s.start();
+ }catch(e){ac=null}
+}
+function smashSnd(big){
+ if(!ac||muted)return;
+ var t=ac.currentTime,s=ac.createBufferSource();s.buffer=window.nb;
+ var f=ac.createBiquadFilter();f.type='highpass';f.frequency.value=big?600:1500;
+ var g=ac.createGain();g.gain.setValueAtTime(.5,t);g.gain.exponentialRampToValueAtTime(.001,t+(big?.5:.18));
+ s.connect(f);f.connect(g);g.connect(ac.destination);s.start(t,Math.random(),.6);
+ var o=ac.createOscillator(),og=ac.createGain();o.frequency.setValueAtTime(big?140:200,t);o.frequency.exponentialRampToValueAtTime(40,t+.2);
+ og.gain.setValueAtTime(.5,t);og.gain.exponentialRampToValueAtTime(.001,t+.25);o.connect(og);og.connect(ac.destination);o.start(t);o.stop(t+.3);
+}
+$('mu').onclick=function(){muted=!muted;this.textContent=muted?'🔇':'🔊';if(scrubG&&muted)scrubG.gain.value=0};
+
+/* ---------- helpers ---------- */
+function pop(t,x,y){var e=document.createElement('div');e.className='pop';e.textContent=t;e.style.left=x+'px';e.style.top=y+'px';arena.appendChild(e);setTimeout(function(){e.remove()},900)}
+function shards(x,y,n){for(var i=0;i<n;i++){var e=document.createElement('div');e.className='shard';e.style.left=x+'px';e.style.top=y+'px';
+ e.style.setProperty('--dx',(Math.random()*160-80)+'px');e.style.setProperty('--dy',(Math.random()*160-60)+'px');e.style.setProperty('--r',(Math.random()*720)+'deg');
+ e.style.background=['#fff','#27e3f2','#fff04d'][i%3];arena.appendChild(e);(function(el){setTimeout(function(){el.remove()},700)})(e)}}
+function shake(){if(reduce)return;arena.classList.remove('shake');void arena.offsetWidth;arena.classList.add('shake')}
+function say(t){splash.textContent=t;splash.classList.remove('on');void splash.offsetWidth;splash.classList.add('on')}
+function speedMul(){return 1+level*.35+Math.min(combo,20)*.03}
+function hud(){if(score>best){best=score;try{localStorage.setItem('gb',best)}catch(e){}}$('bs').textContent=best;skin();ach();sc.textContent=score;cb.textContent=combo;sp.textContent='×'+speedMul().toFixed(1);arena.classList.toggle('fast',speedMul()>3)}
+
+/* ---------- phones ---------- */
+var TY=[['📱',40,1,1,1,''],['💎',5,1.3,1,5,''],['🧊',4,1,1,1,'ice'],['🐢',5,.4,1,2,''],['⚡',6,2.6,1,2,''],['📟',6,1.2,1,3,'tiny'],['🖥️',5,.8,3,4,'big'],['🌀',6,1,1,2,'zig'],['👻',5,1,1,3,'ghost'],['🔥',4,1,1,1,'fire'],['🌈',3,1,1,6,'rain'],['🧼',3,1,1,1,'soap'],['🪩',3,1,1,1,'disco'],['🍕',5,1,1,0,'bad'],['🧸',4,1,1,0,'bad'],['⏫',3,1,1,1,'x2']];
+function pick(){var s=0,i;TY.forEach(function(t){s+=t[1]});var r=Math.random()*s;for(i=0;i<TY.length;i++){r-=TY[i][1];if(r<=0)break}return TY[Math.min(i,TY.length-1)]}
+var SK=[['🏃','ГАЙДУЛЯН'],['🏃♂️','ГАЙДУЛЯН+'],['🥷','НИНДЗЯ-ГАЙДУЛЯН'],['🦸','СУПЕР-ГАЙДУЛЯН'],['🤖','РОБОТ-ГАЙДУЛЯН'],['👽','ПРИШЕЛЕЦ-ГАЙДУЛЯН'],['🧙','МАГ-ГАЙДУЛЯН'],['👑','КОРОЛЬ ГАЙДУЛЯН'],['🐉','ДРАКОН-ГАЙДУЛЯН']];
+function skin(){var s=SK[Math.min(level-1,SK.length-1)];G.children[1].textContent=s[0];G.children[0].textContent=s[1]}
+var AC=[['Первый телефон','total',1],['10 телефонов','total',10],['50 телефонов','total',50],['100 телефонов','total',100],['250 телефонов','total',250],['Комбо 10','mc',10],['Комбо 25','mc',25],['Комбо 50','mc',50],['Уровень 5','level',5],['Уровень 9: дракон','level',9],['Подрывник','bombs',3],['Чистюля','rounds',1],['Три ковра','rounds',3],['5000 очков','score',5000],['10000 очков','score',10000]];
+function ach(){var v={total:total,mc:mc,level:level,bombs:bombs,rounds:rounds,score:score};AC.forEach(function(a,k){if(v[a[1]]>=a[2]&&!got[a[0]]){got[a[0]]=1;pop('🏆 '+a[0],W/2-70,50+k%3*30)}})}
+var BP=[`— Eh bien, mon prince. Gênes et Lucques ne sont plus que des apanages, des поместья, de la famille Buonaparte. Non, je vous préviens que si vous ne me dites pas que nous avons la guerre, si vous vous permettez encore de pallier toutes les infamies, toutes les atrocités de cet Antichrist (ma parole, j'y crois) — je ne vous connais plus, vous n'êtes plus mon ami, vous n'êtes plus мой верный раб, comme vous dites. Ну, здравствуйте, здравствуйте. Je vois que je vous fais peur, садитесь и рассказывайте.`,
+`Так говорила в июле 1805 года известная Анна Павловна Шерер, фрейлина и приближенная императрицы Марии Феодоровны, встречая важного и чиновного князя Василия, первого приехавшего на ее вечер. Анна Павловна кашляла несколько дней, у нее был грипп, как она говорила (грипп был тогда новое слово, употреблявшееся только редкими).`,
+`В записочках, разосланных утром с красным лакеем, было написано без различия во всех: «Si vous n'avez rien de mieux à faire, Monsieur le comte (или mon prince), et si la perspective de passer la soirée chez une pauvre malade ne vous effraye pas trop, je serai charmée de vous voir chez moi entre 7 et 10 heures. Annette Scherer».`,
+`— Dieu, quelle virulente sortie! — отвечал, нисколько не смутясь такою встречей, вошедший князь, в придворном, шитом мундире, в чулках, башмаках, при звездах, с светлым выражением плоского лица.`,
+`Он говорил на том изысканном французском языке, на котором не только говорили, но и думали наши деды, и с теми тихими, покровительственными интонациями, которые свойственны состаревшемуся в свете и при дворе значительному человеку.`,
+`Он подошел к Анне Павловне, поцеловал ее руку, подставив ей свою надушенную и сияющую лысину, и покойно уселся на диване.`,
+`— Avant tout dites-moi, comment vous allez, chère amie? Успокойте друга, — сказал он, не изменяя голоса и тоном, в котором из-за приличия и участия просвечивали равнодушие и даже насмешка.`,
+`— Как можно быть здоровой... когда нравственно страдаешь? Разве можно оставаться спокойной в наше время, когда есть у человека чувство? — сказала Анна Павловна.`,
+`— Я часто думаю, — продолжала она после минутного молчания, придвигаясь к князю и ласково улыбаясь, как будто выказывая этим, что политические и светские разговоры кончены и теперь начинается задушевный, — я часто думаю, как несправедливо иногда распределяется счастие жизни.`,
+`— Что ж вы хотите? Лафатер сказал бы, что у меня нет шишки родительской любви, — сказал князь.`,
+`— Перестаньте шутить. Я хотела серьезно поговорить с вами. Знаете, я недовольна вашим меньшим сыном.`,
+`— Attendez, — сказала Анна Павловна, соображая, — я нынче же поговорю Lise, женой молодого Болконского. И, может быть, это уладится.`],bi=0;
+function page(){var b=$('bp'),p=document.createElement('p'),n=bi%BP.length;p.textContent=BP[n];b.appendChild(p);while(b.children.length>8)b.removeChild(b.children[1]);b.scrollTop=b.scrollHeight;bi++;$('bh').textContent='Война и мир, том 1, часть 1, глава I · отрывок '+(n+1)+' из '+BP.length}
+function spawn(bomb){
+ var ty=bomb?['💣',0,1,1,1,'']:pick();var e=document.createElement('div');e.className='ph';e.textContent=ty[0];if(ty[5]==='tiny')e.style.fontSize='30px';if(ty[5]==='big')e.style.fontSize='90px';
+ if(ty[0]==='📱')e.style.filter='hue-rotate('+Math.floor(Math.random()*360)+'deg)';
+ var p={el:e,x:30+Math.random()*(W-100),y:-70,vy:(140+level*25+Math.random()*90)*ty[2],vx:(Math.random()-.5)*80,r:Math.random()*360,vr:(Math.random()-.5)*400,bomb:bomb,ty:ty,hp:ty[3],t:0};
+ e.addEventListener('pointerdown',function(ev){ev.stopPropagation();audio();smash(p,false)});
+ arena.appendChild(e);phones.push(p);
+}
+function smash(p,byG){
+ var i=phones.indexOf(p);if(i<0)return;if(--p.hp>0){pop('ТРЕСК!',p.x,p.y);smashSnd(false);return}phones.splice(i,1);p.el.remove();
+ shards(p.x+30,p.y+30,p.bomb?24:10);smashSnd(p.bomb);shake();
+ if(byG){G.classList.add('hit');setTimeout(function(){G.classList.remove('hit')},90)}
+ if(p.bomb){bombs++;say('БУМ!!!');var all=phones.slice();var pts=0;all.forEach(function(q){q.hp=1;if(q.ty[5]==='bad')q.ty=TY[0];smash(q,false)});score+=100;pop('+100',p.x,p.y);hud();return}
+ var f=p.ty[5];if(f==='bad'){combo=0;score=Math.max(0,score-30);pop('НЕЛЬЗЯ! −30',p.x,p.y);say('НЕ ТРОГАЙ ЕДУ!');hud();return}combo+=f==='fire'?5:1;mc=Math.max(mc,combo);comboT=2.5;total++;if(navigator.vibrate)navigator.vibrate(15);page();
+ var pts=10*(1+Math.floor(combo/5))*p.ty[4]*(x2>0?2:1);score+=pts;pop('+'+pts,p.x,p.y);if(f==='ice'){frozen=3;say('ЗАМОРОЗКА ❄️')}if(f==='soap'){dc.globalCompositeOperation='destination-out';dc.fillStyle='#000';dc.fillRect(0,Math.random()*CH*.6,CW,CH*.4)}if(f==='disco')chaos();if(f==='x2'){x2=8;say('ОЧКИ ×2!')}
+ if(total%8===0){level++;say(level<=SK.length?'ЛЕВЕЛ '+level+': '+SK[level-1][1]+'!':'БЫСТРЕЕ ГАЙДУЛЯН!')}
+ if(combo%10===0)say('КОМБО ×'+combo+'!');
+ hud();
+}
+
+/* ---------- ADHD events ---------- */
+var words=['ВЖУХ!','СМОТРИ СЮДА!','ТЫ ЕЩЁ ЖИВ?','ПОПУГАЙ!','НЕ ОТВЛЕКАЙСЯ','ОЙ, ЧТО ЭТО?','СКОРЕЕ!!!','БЕЛКА!','А ЧТО ЕСЛИ ПИЦЦА?','ТЫ ЗАБЫЛ ПРО ЧАЙ','ВКЛАДОК ОТКРЫТО: 47','ЧЁ ЗА ЗВУК?','ПОЧТИ ТАМ!','ЕЩЁ ОДИН РАЗ','ДАВАЙ-ДАВАЙ','ТЫ МОЖЕШЬ!','ЛЕГЕНДА','КУДА ТЫ БЕЖИШЬ?'];
+var msgs=['Мама: ты где?','Банк: у вас 1 новое','Ковёр: я грязный','Курьер: я у двери','Чат: 99+ сообщений','Будильник: вставай!','Гайдулян: я быстрее','Телефон: не бей меня','Почта: вы выиграли','Сосед: где ключ?'];
+function chaos(){
+ var k=Math.floor(Math.random()*7);
+ if(k===0){if(!reduce){document.body.classList.remove('flash');void document.body.offsetWidth;document.body.classList.add('flash')}say(words[Math.floor(Math.random()*words.length)])}
+ else if(k===1){var n=document.createElement('div');n.className='notif';n.textContent='🔔 '+msgs[Math.floor(Math.random()*msgs.length)]+' (+50)';
+  n.onpointerdown=function(ev){ev.stopPropagation();score+=50;hud();n.remove()};arena.appendChild(n);setTimeout(function(){n.remove()},2500)}
+ else if(k===2){for(var i=0;i<5;i++)spawn(false);pop('ДОЖДЬ!',W/2-40,H/3)}
+ else if(k===3){document.body.style.filter='invert(1)';setTimeout(function(){document.body.style.filter=''},1500);say('ИНВЕРСИЯ!')}
+ else if(k===4){var b=document.createElement('div');b.className='ph';b.textContent='🦜';b.style.top='30px';b.style.left=(Math.random()*(W-90))+'px';b.style.fontSize='64px';b.onpointerdown=function(ev){ev.stopPropagation();score+=100;pop('ПОПУГАЙ +100',parseFloat(b.style.left),40);hud();b.remove()};arena.appendChild(b);setTimeout(function(){b.remove()},1800)}
+ else if(k===5){if(!reduce){arena.style.transform='rotate(2deg)';setTimeout(function(){arena.style.transform=''},2500)}say('КРЕН!')}
+ else{say('ОБНОВЛЕНИЕ 99%…');frozen=1.2}
+}
+
+/* ---------- loop ---------- */
+var last=performance.now();
+function loop(t){
+ var dt=Math.min(.05,(t-last)/1000);last=t;
+ if(on){
+  spawnT-=dt;if(spawnT<=0){spawn(false);spawnT=Math.max(.25,.95-level*.06)}
+  bombT-=dt;if(bombT<=0){spawn(true);bombT=9+Math.random()*6}
+  evT-=dt;if(evT<=0){chaos();evT=4+Math.random()*3}if(frozen>0)frozen-=dt;if(x2>0)x2-=dt;arena.style.filter=frozen>0?'saturate(.4) hue-rotate(160deg)':''
+  if(combo>0){comboT-=dt;if(comboT<=0){combo=0;hud()}}
+  var v=(240+level*110)*speedMul()/1.5,dx=tx-gx;
+  if(Math.abs(dx)>4){gx+=Math.sign(dx)*Math.min(Math.abs(dx),v*dt);gdir=Math.sign(dx)}
+  G.style.transform='translateX('+gx+'px)';G.children[1].style.transform='scaleX('+(-gdir)+')';
+  for(var i=phones.length-1;i>=0;i--){
+   var p=phones[i],pd=frozen>0?dt*.15:dt;p.t+=pd;p.y+=p.vy*pd;p.x+=p.vx*pd+(p.ty[5]==='zig'?Math.sin(p.t*6)*260*pd:0);p.r+=p.vr*pd;if(p.ty[5]==='ghost')p.el.style.opacity=Math.sin(p.t*5)>0?1:.1;
+   if(p.x<0||p.x>W-70)p.vx*=-1;
+   p.el.style.transform='translate('+p.x+'px,'+p.y+'px) rotate('+p.r+'deg)';
+   if(p.y>H-110&&Math.abs(p.x+35-(gx+45))<62){smash(p,true);continue}
+   if(p.y>H){phones.splice(i,1);p.el.remove();if(!p.bomb&&combo>0&&p.ty[5]!=='bad'){combo=0;hud()}}
+  }
+ }
+ requestAnimationFrame(loop);
+}
+arena.addEventListener('pointerdown',function(e){audio();var r=arena.getBoundingClientRect();tx=e.clientX-r.left-45});
+arena.addEventListener('pointermove',function(e){if(e.buttons||e.pointerType==='touch'){var r=arena.getBoundingClientRect();tx=e.clientX-r.left-45}});
+addEventListener('keydown',function(e){var k=e.key.toLowerCase();if(k==='arrowleft'||k==='a'||k==='ф')tx=Math.max(0,gx-160);if(k==='arrowright'||k==='d'||k==='в')tx=Math.min(W-90,gx+160)});
+$('go').onclick=function(e){e.stopPropagation();audio();$('start').remove();on=true;size();say('ПОЕХАЛИ!');hud()};
+requestAnimationFrame(loop);
+
+/* ---------- ASMR carpet ---------- */
+var cp=$('cp'),dt=$('dt'),CW=320,CH=240;
+cp.width=dt.width=CW;cp.height=dt.height=CH;
+var cc=cp.getContext('2d'),dc=dt.getContext('2d',{willReadFrequently:true});
+function drawCarpet(){
+ cc.fillStyle='#b3262e';cc.fillRect(0,0,CW,CH);
+ for(var y=0;y<CH;y+=40)for(var x=0;x<CW;x+=40){
+  cc.fillStyle=((x+y)/40)%2?'#e8c15a':'#2a6f97';
+  cc.beginPath();cc.moveTo(x+20,y+4);cc.lineTo(x+36,y+20);cc.lineTo(x+20,y+36);cc.lineTo(x+4,y+20);cc.closePath();cc.fill();
+ }
+ cc.strokeStyle='rgba(255,255,255,.12)';cc.lineWidth=1;
+ for(var i=0;i<CH;i+=3){cc.beginPath();cc.moveTo(0,i);cc.lineTo(CW,i);cc.stroke()}
+}
+function dirty(){
+ dc.globalCompositeOperation='source-over';dc.clearRect(0,0,CW,CH);
+ dc.fillStyle='rgba(88,62,38,.9)';dc.fillRect(0,0,CW,CH);
+ for(var i=0;i<90;i++){dc.fillStyle=['#6b4a2b','#4a3a2a','#7a6a55','#3b2f25'][i%4];dc.globalAlpha=.7;
+  dc.beginPath();dc.arc(Math.random()*CW,Math.random()*CH,6+Math.random()*26,0,7);dc.fill()}
+ dc.globalAlpha=1;
+}
+drawCarpet();dirty();
+var scr=false,lx=0,ly=0,lt=0,done=false,clean=0;
+function pos(e){var r=dt.getBoundingClientRect();return[(e.clientX-r.left)*CW/r.width,(e.clientY-r.top)*CH/r.height]}
+dt.addEventListener('pointerdown',function(e){audio();scr=true;dt.setPointerCapture(e.pointerId);var p=pos(e);lx=p[0];ly=p[1];lt=performance.now()});
+dt.addEventListener('pointermove',function(e){
+ if(!scr)return;var p=pos(e),n=performance.now(),d=Math.hypot(p[0]-lx,p[1]-ly),s=d/Math.max(1,n-lt);
+ dc.globalCompositeOperation='destination-out';dc.lineCap='round';dc.lineWidth=30;dc.beginPath();dc.moveTo(lx,ly);dc.lineTo(p[0],p[1]);dc.stroke();
+ if(scrubG&&!muted)scrubG.gain.setTargetAtTime(Math.min(.35,s*.25),ac.currentTime,.02);
+ lx=p[0];ly=p[1];lt=n;
+});
+function stopScrub(){scr=false;if(scrubG)scrubG.gain.setTargetAtTime(0,ac.currentTime,.05)}
+dt.addEventListener('pointerup',stopScrub);dt.addEventListener('pointercancel',stopScrub);
+setInterval(function(){
+ var a=dc.getImageData(0,0,CW,CH).data,c=0;
+ for(var i=3;i<a.length;i+=64)if(a[i]<40)c++;
+ clean=c/(a.length/64);$('cl').style.width=Math.round(clean*100)+'%';
+ if(clean>.93&&!done){done=true;score+=300*level;hud();say('СТЕРИЛЬНО ✨ +'+300*level);
+  setTimeout(function(){rounds++;cp.style.filter='hue-rotate('+rounds*70+'deg)';if(window.sf)window.sf.frequency.value=2000+rounds*500;dirty();done=false;ach()},1200)}
+},500);
+})();
+</script>
+</body>
+</html>
